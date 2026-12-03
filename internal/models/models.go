@@ -1,12 +1,16 @@
 package models
 
+import "errors"
+
+var ErrUserNotFound = errors.New("user not found")
+
 type User struct {
-	ID   int
-	Name string
-	Age  int
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+	Age  int    `json:"age"`
 }
 
 type ReqUser struct {
-	Name string
-	Age  int
+	Name string `json:"name"`
+	Age  int    `json:"age"`
 }
