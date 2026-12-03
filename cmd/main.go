@@ -1,45 +1,38 @@
 package main
 
 import (
+	"database/sql"
+	"fmt"
+	"log"
+
+	"awesomeProject3/internal/handlers"
+	"awesomeProject3/internal/repositorys"
+	"awesomeProject3/internal/usecase"
+
 	"github.com/gofiber/fiber/v3"
+	_ "modernc.org/sqlite"
 )
 
-type Data struct {
-	Str string
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
 }
 
-func main() {
+func run() error {
+	db, err := sql.Open("sqlite", "users.db")
+	if err != nil {
+		return fmt.Errorf("open SQLite: %w", err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+
+	repo, err := repositorys.New(db)
+	if err != nil {
+		return err
+	}
+
 	app := fiber.New()
-	var data []Data
-
-	app.Get("/", func(c fiber.Ctx) error {
-		return c.JSON(fiber.Map{
-			"data": data,
-		})
-	})
-
-	app.Post("/", func(c fiber.Ctx) error {
-		var str Data
-
-		if err := c.Bind().Body(&str); err != nil {
-			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": err.Error(),
-			})
-		}
-
-		data = append(data, str)
-
-		return nil
-	})
-
-	app.Put("/", func(c fiber.Ctx) error {
-		return nil
-	})
-
-	app.Delete("/", func(c fiber.Ctx) error {
-
-		return nil
-	})
-
-	app.Listen(":3000")
+	handlers.Register(app, usecase.New(repo))
+	return app.Listen(":3000")
 }
