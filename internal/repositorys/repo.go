@@ -20,6 +20,9 @@ func New(db *sql.DB) (Repo, error) {
 	if err != nil {
 		return Repo{}, fmt.Errorf("create users table: %w", err)
 	}
+	if err := createAuthTables(db); err != nil {
+		return Repo{}, fmt.Errorf("create auth tables: %w", err)
+	}
 	return Repo{db: db}, nil
 }
 
@@ -48,15 +51,15 @@ func (r Repo) Create(user models.ReqUser) error {
 
 func (r Repo) Update(id int, user models.ReqUser) error {
 	result, err := r.db.Exec("UPDATE users SET name = ?, age = ? WHERE id = ?", user.Name, user.Age, id)
-	return checkRowsAffected(result, err)
+	return checkRowsAffected(result, err, models.ErrUserNotFound)
 }
 
 func (r Repo) Delete(id int) error {
 	result, err := r.db.Exec("DELETE FROM users WHERE id = ?", id)
-	return checkRowsAffected(result, err)
+	return checkRowsAffected(result, err, models.ErrUserNotFound)
 }
 
-func checkRowsAffected(result sql.Result, err error) error {
+func checkRowsAffected(result sql.Result, err, missing error) error {
 	if err != nil {
 		return err
 	}
@@ -65,7 +68,7 @@ func checkRowsAffected(result sql.Result, err error) error {
 		return err
 	}
 	if count == 0 {
-		return models.ErrUserNotFound
+		return missing
 	}
 	return nil
 }
